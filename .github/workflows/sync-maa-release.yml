@@ -1,0 +1,37 @@
+name: Sync Upstream MAA Release & UI Schema
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+  actions: write
+
+jobs:
+  sync-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync MAA Release & UI Schema
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/sync_upstream_maa.py
+
+      - name: Commit & push updated schema if changed
+        run: |
+          if git diff --quiet schema/; then
+            echo "No upstream MAA updates detected."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          MAA_VER=$(jq -r '.maa_version' schema/maa_release.json)
+          git add schema/
+          git commit -m "chore(sync): update MAA schema to ${MAA_VER}"
+          git push

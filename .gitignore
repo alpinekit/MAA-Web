@@ -1,0 +1,10 @@
+/target/
+/.cache/
+/.docker-test/
+/.test-runtime/
+/maa-runtime/
+*.db
+*.db-shm
+*.db-wal
+node_modules/
+.DS_Store

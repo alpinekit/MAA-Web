@@ -1,0 +1,9 @@
+{
+  "maa_version": "v6.23.3",
+  "published_at": "2026-12-02T13:14:57Z",
+  "assets": {
+    "aarch64": "https://github.com/MaaAssistantArknights/MaaAssistantArknights/releases/download/v6.23.3/MAA-v6.23.3-linux-aarch64.tar.gz",
+    "x86_64": "https://github.com/MaaAssistantArknights/MaaAssistantArknights/releases/download/v6.23.3/MAA-v6.23.3-linux-x86_64.tar.gz"
+  },
+  "resource_commit": "5266841355065f0d8fe6b3462ed00689619bf36e"
+}

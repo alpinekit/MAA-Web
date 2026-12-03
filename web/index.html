@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAA Web Console</title>
+  <link rel="stylesheet" href="/styles/maa.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="bg-overlay" class="bg-overlay"></div>
+
+    <!-- Window Title / Live Status Bar -->
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <span class="maa-logo">M</span>
+        <span id="titlebar-text" class="titlebar-text">MAA - 正在加载...</span>
+      </div>
+      <div class="titlebar-right">
+        <span id="simd-badge" class="simd-badge" title="CPU 指令集加速层级">SIMD</span>
+        <span class="status-pill">
+          <span id="conn-dot" class="dot"></span>
+          <span id="conn-text">未连接</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main 4 Tabs matching Windows MAA -->
+    <nav class="top-tabs" id="top-tabs">
+      <button class="top-tab active" data-tab="link-start">一键长草</button>
+      <button class="top-tab" data-tab="copilot">自动战斗</button>
+      <button class="top-tab" data-tab="tools">小工具</button>
+      <button class="top-tab" data-tab="settings">设置</button>
+    </nav>
+
+    <main class="main-content">
+      <!-- ==================== TAB 1: 一键长草 ==================== -->
+      <section id="tab-link-start" class="tab-pane active">
+        <div class="link-start-grid">
+          <!-- Col 1: Task Queue -->
+          <div class="col-panel">
+            <div id="task-list" class="task-list"></div>
+            <div class="task-list-footer">
+              <div style="display:flex; gap:6px;">
+                <select id="add-task-select" style="flex:1; min-width:0;"></select>
+                <button id="btn-add-task" class="btn btn-sm">+ 添加</button>
+              </div>
+              <div class="btn-split">
+                <button id="btn-select-all" class="btn btn-sm">全选</button>
+                <button id="btn-clear-all" class="btn btn-sm">清空</button>
+              </div>
+              <div class="stack-field">
+                <label>完成后</label>
+                <select id="after-completed-select">
+                  <option value="none">无动作</option>
+                  <option value="close_game">退出游戏</option>
+                  <option value="post_script">运行结束脚本</option>
+                </select>
+              </div>
+              <button id="btn-link-start" class="btn btn-outline-primary link-start-btn">Link Start!</button>
+            </div>
+          </div>
+
+          <!-- Col 2: Task Settings + Battle Report + Today Tips -->
+          <div class="col-panel">
+            <div id="task-config-panel" class="task-config-scroll"></div>
+            <div class="config-footer-area">
+              <div class="mode-toggle-row">
+                <button id="btn-mode-basic" class="mode-toggle-btn active">常用设置</button>
+                <button id="btn-mode-adv" class="mode-toggle-btn">高级设置</button>
+              </div>
+              <button id="btn-open-report" class="btn btn-block">作战日报</button>
+              <div id="today-tips-box" class="tips-box">
+                <div class="tips-title">今日关卡小提示：</div>
+                <div id="today-tips-content">加载中...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 3: Real-time Logs / Live Screen -->
+          <div class="log-panel">
+            <div class="log-toolbar">
+              <span id="log-status-label">运行日志</span>
+              <div style="display:flex; gap:6px;">
+                <button id="btn-toggle-live" class="btn btn-sm">实时画面</button>
+                <button id="btn-clear-logs" class="btn btn-sm">清屏</button>
+              </div>
+            </div>
+            <div id="live-screen-inline" style="display:none; padding:8px; text-align:center; border-bottom:1px solid #2b2b30; background:#111;">
+              <img id="live-screen-inline-img" alt="实时画面" style="max-width:100%; max-height:240px; border-radius:4px;" />
+            </div>
+            <div id="log-stream" class="log-stream"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 自动战斗 ==================== -->
+      <section id="tab-copilot" class="tab-pane">
+        <div class="copilot-grid">
+          <div class="col-panel">
+            <div class="subtab-bar" id="copilot-subtabs">
+              <button class="subtab-btn active" data-sub="regular">主线/资源/SideStory</button>
+              <button class="subtab-btn" data-sub="sss">保全派驻</button>
+              <button class="subtab-btn" data-sub="paradox">悖论模拟</button>
+              <button class="subtab-btn" data-sub="other">其他活动</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; flex:1; overflow-y:auto; padding-right:2px;">
+              <div style="display:flex; gap:4px;">
+                <input id="copilot-source-input" type="text" placeholder="作业路径 / 神秘代码 (maa:// 或 prts://)" style="flex:1;" />
+                <label class="btn btn-sm" title="上传作业 JSON">
+                  上传
+                  <input id="copilot-file-input" type="file" accept=".json" style="display:none;" />
+                </label>
+                <button id="btn-copilot-resolve" class="btn btn-sm">解析</button>
+              </div>
+              <button id="btn-copilot-start" class="btn btn-outline-primary link-start-btn">开始</button>
+
+              <div id="copilot-options-regular" style="display:flex; flex-direction:column; gap:4px;">
+                <label class="check-row"><input type="checkbox" id="cp-formation" /> 自动编队？</label>
+                <label class="check-row"><input type="checkbox" id="cp-sanity-potion" /> 使用理智药</label>
+                <label class="check-row"><input type="checkbox" id="cp-ignore-req" /> 忽略干员属性要求？</label>
+                <label class="check-row"><input type="checkbox" id="cp-raid" /> 突袭战？</label>
+                <label class="check-row"><input type="checkbox" id="cp-add-trust" /> 补充信赖空缺干员？</label>
+                <label class="check-row"><input type="checkbox" id="cp-multi-mode" /> 多作业模式？</label>
+                <div class="field-row">
+                  <label>循环次数</label>
+                  <input type="number" id="cp-loop-times" value="1" min="1" max="999" />
+                </div>
+                <div class="field-row">
+                  <label>助战模式</label>
+                  <select id="cp-support-usage">
+                    <option value="0">不使用助战</option>
+                    <option value="1">缺1人时使用助战</option>
+                    <option value="2">始终使用指定助战</option>
+                    <option value="3">使用随机助战</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="copilot-multi-box" style="display:none; border-top:1px solid var(--border); padding-top:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <span style="font-size:12px; color:var(--text-secondary);">多作业队列</span>
+                  <button id="btn-cp-add-multi" class="btn btn-sm">+ 加入当前作业</button>
+                </div>
+                <div id="cp-multi-list" style="display:flex; flex-direction:column; gap:4px;"></div>
+              </div>
+
+              <div id="copilot-prts-search" style="display:none; border-top:1px solid var(--border); padding-top:6px;">
+                <div style="display:flex; gap:4px; margin-bottom:6px;">
+                  <input id="cp-search-kw" type="text" placeholder="搜索干员或关卡 (如 1-7 / 银灰)" style="flex:1;" />
+                  <button id="btn-cp-search" class="btn btn-sm">搜索</button>
+                </div>
+                <div id="cp-search-results" style="display:flex; flex-direction:column; gap:4px; max-height:180px; overflow-y:auto;"></div>
+              </div>
+
+              <div id="copilot-preview" style="font-size:12px; color:var(--text-secondary); background:#19191c; padding:6px 8px; border-radius:4px; border:1px solid var(--border); display:none;"></div>
+            </div>
+          </div>
+
+          <div class="col-panel" style="padding:0;">
+            <div class="copilot-tips">
+              <div style="font-weight:600; margin-bottom:6px;">小提示</div>
+              <div>1. 使用前请确保作业与当前的关卡类型一致。</div>
+              <div>2. 请从对应的界面开始任务，如主线、SideStory 等需在对应关卡界面下点击「开始」按钮进行。</div>
+              <div>3. 保全派驻：resource/copilot 文件夹内放置有作业，请自行选取；可配合「循环次数」挂机。</div>
+              <div>4. 抄作业前，若已勾选自动编队，将自动按作业要求配队；多作业模式可从队列依次执行。</div>
+              <div>5. 干员若被标记为「特别关注」，可通过修改「自动编队」的附加编队或取消关注调整顺序。</div>
+              <div>6. ZOO.T 作业站的神秘代码可通过输入或粘贴自动识别：`prts://12345`（单个作业）或 `prts://s12345`（作业集），兼容旧版 `maa://`。</div>
+              <div>7. 多作业模式：自动导航至下方关卡名页面并按顺序执行，循环结束后停止。</div>
+            </div>
+            <div class="copilot-links">
+              <a class="copilot-link" href="https://prts.plus/" target="_blank" rel="noreferrer">自动战斗作业分享</a>
+              <a class="copilot-link" href="https://prts.plus/" target="_blank" rel="noreferrer">自动战斗周本阵容</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 小工具 ==================== -->
+      <section id="tab-tools" class="tab-pane">
+        <div class="tools-layout">
+          <div class="tools-subtabs" id="tools-subtabs">
+            <button class="tools-subtab active" data-tool="recruit">公招识别</button>
+            <button class="tools-subtab" data-tool="operbox">干员识别</button>
+            <button class="tools-subtab" data-tool="depot">仓库识别</button>
+            <button class="tools-subtab" data-tool="gacha">牛牛抽卡</button>
+            <button class="tools-subtab" data-tool="monitor">牛牛监控</button>
+            <button class="tools-subtab" data-tool="niuza">牛杂</button>
+          </div>
+          <div id="tools-body" class="tools-body"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: 设置 ==================== -->
+      <section id="tab-settings" class="tab-pane">
+        <div class="settings-layout">
+          <aside class="settings-sidebar">
+            <div id="settings-nav" class="settings-nav"></div>
+            <div class="settings-adv-toggle">
+              <label class="check-row" style="font-size:12px;">
+                <input type="checkbox" id="chk-show-advanced" />
+                <span>显示高级设置</span>
+              </label>
+            </div>
+          </aside>
+          <div id="settings-content" class="settings-content"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: 作战日报 -->
+  <div id="report-modal" class="modal-backdrop">
+    <div class="modal-window">
+      <div class="modal-header">
+        <span style="font-weight:600;">作战日报</span>
+        <button id="btn-close-report" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="report-toolbar">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div class="pill-group" id="report-range-group">
+              <button class="pill-btn active" data-range="day">日</button>
+              <button class="pill-btn" data-range="week">周</button>
+              <button class="pill-btn" data-range="month">月</button>
+              <button class="pill-btn" data-range="year">年</button>
+              <button class="pill-btn" data-range="all">全部</button>
+            </div>
+            <div class="pill-group" id="report-type-group">
+              <button class="pill-btn active" data-group="stage">按关卡</button>
+              <button class="pill-btn" data-group="item">按材料</button>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button id="btn-report-prev" class="btn btn-sm">&lt;</button>
+            <input id="report-date-input" type="date" />
+            <button id="btn-report-next" class="btn btn-sm">&gt;</button>
+          </div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric-item"><span>场次</span><span id="rep-battles" class="metric-val">0</span></div>
+          <div class="metric-item"><span>理智消耗</span><span id="rep-sanity" class="metric-val">0</span></div>
+          <div class="metric-item"><span>药剂</span><span id="rep-med" class="metric-val">0</span></div>
+          <div class="metric-item"><span>源石</span><span id="rep-stone" class="metric-val">0</span></div>
+          <div class="metric-item"><span>掉落特殊</span><span id="rep-special" class="metric-val">0</span></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <span style="font-size:12px; color:var(--text-primary);">理智消耗</span>
+            <div class="pill-group" id="report-chart-mode">
+              <button class="pill-btn active" data-cmode="heatmap">热力图</button>
+              <button class="pill-btn" data-cmode="bar">柱状图</button>
+            </div>
+          </div>
+          <div id="report-chart-area" style="height:120px; display:flex; align-items:flex-end; gap:3px; padding:4px 0;"></div>
+        </div>
+
+        <div id="report-items-area" style="flex:1; min-height:110px; overflow-y:auto;"></div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:12px; color:var(--text-secondary);">保留时间</span>
+        <select id="report-retention-select">
+          <option value="0">不限制</option>
+          <option value="7">7 天</option>
+          <option value="30">30 天</option>
+          <option value="90">90 天</option>
+          <option value="365">365 天</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

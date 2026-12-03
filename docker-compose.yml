@@ -1,0 +1,13 @@
+services:
+  maa-web:
+    image: ghcr.io/alpinekit/maa-web:latest
+    build: .
+    container_name: maa-web
+    restart: unless-stopped
+    # Directly inherit host network so container can connect to Redroid/Waydroid/emulator ADB ports
+    network_mode: host
+    environment:
+      - MAA_WEB_PORT=8090
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./data:/data
