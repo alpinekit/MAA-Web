@@ -98,7 +98,7 @@ jobs:
 
               page.click('.top-tab[data-tab="settings"]')
               page.click("#chk-show-advanced")
-              page.wait_for_selector('.settings-nav-btn')
+              page.wait_for_function("document.querySelectorAll('.settings-nav-btn').length >= 14")
               assert len(page.query_selector_all('.settings-nav-btn')) >= 14
 
               browser.close()
@@ -129,46 +129,13 @@ jobs:
           docker push "${IMG}:${{ steps.meta.outputs.maa_version }}"
 
       - name: Auto-cleanup old GHCR package versions (keep latest 3)
-        if: always() && github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          python3 - <<'PYEOF'
-          import json, os, urllib.error, urllib.request
-
-          token = os.environ["GH_TOKEN"]
-          owner = os.environ["OWNER"]
-          headers = {
-              "Authorization": f"Bearer {token}",
-              "Accept": "application/vnd.github+json",
-          }
-
-          def api(url, method="GET"):
-              req = urllib.request.Request(url, headers=headers, method=method)
-              with urllib.request.urlopen(req, timeout=30) as r:
-                  body = r.read().decode("utf-8")
-                  return json.loads(body) if body else None
-
-          url = f"https://api.github.com/users/{owner}/packages/container/maa-web/versions?per_page=100"
-          try:
-              versions = api(url)
-          except urllib.error.HTTPError as e:
-              print(f"Skipping GHCR cleanup ({e.code}): {e.reason}")
-              versions = []
-
-          versions.sort(key=lambda v: v.get("created_at", ""), reverse=True)
-          to_delete = versions[3:]
-          print(f"GHCR maa-web versions total={len(versions)}, deleting={len(to_delete)}")
-          for v in to_delete:
-              vid = v["id"]
-              del_url = f"https://api.github.com/users/{owner}/packages/container/maa-web/versions/{vid}"
-              try:
-                  api(del_url, method="DELETE")
-                  print(f"Deleted package version id={vid}")
-              except Exception as err:
-                  print(f"Warn: failed to delete package version {vid}: {err}")
-          PYEOF
+        if: success() && github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: 'maa-web'
+          package-type: 'container'
+          min-versions-to-keep: 3
 
       - name: Auto-cleanup old GitHub Actions workflow runs & logs (keep latest 3)
         if: always()

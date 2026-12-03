@@ -33,8 +33,8 @@ export async function renderSettingsTab(appState) {
   advChk.checked = !!appState.profile?.gui?.show_advanced_settings;
   advChk.onchange = async () => {
     appState.profile.gui.show_advanced_settings = advChk.checked;
-    await saveProfile();
     renderNav(appState);
+    await saveProfile();
   };
 
   renderNav(appState);
