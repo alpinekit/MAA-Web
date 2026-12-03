@@ -41,3 +41,46 @@ jobs:
           git add schema/
           git commit -m "chore(sync): update MAA schema to ${MAA_VER}"
           git push
+
+      - name: Auto-cleanup old GitHub Actions workflow runs & logs (keep latest 3)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          CUR_RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, urllib.request
+
+          token = os.environ["GH_TOKEN"]
+          repo = os.environ["REPO"]
+          cur_id = int(os.environ["CUR_RUN_ID"])
+          headers = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+          }
+
+          def api(url, method="GET"):
+              req = urllib.request.Request(url, headers=headers, method=method)
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  body = r.read().decode("utf-8")
+                  return json.loads(body) if body else None
+
+          data = api(f"https://api.github.com/repos/{repo}/actions/runs?per_page=100")
+          runs = data.get("workflow_runs", [])
+          runs.sort(key=lambda r: r.get("created_at", ""), reverse=True)
+          kept = {cur_id}
+          for r in runs:
+              if len(kept) >= 3:
+                  break
+              kept.add(r["id"])
+          for r in runs:
+              rid = r["id"]
+              if rid in kept or r.get("status") != "completed":
+                  continue
+              try:
+                  api(f"https://api.github.com/repos/{repo}/actions/runs/{rid}", method="DELETE")
+                  print(f"Deleted old workflow run id={rid}")
+              except Exception as err:
+                  print(f"Warn: failed to delete run {rid}: {err}")
+          PYEOF
