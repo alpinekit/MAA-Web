@@ -64,7 +64,8 @@ jobs:
           # Headless browser render verification (fail before pushing if any JS/render error occurs)
           python3 -m venv /tmp/pw-venv
           /tmp/pw-venv/bin/pip install --quiet playwright
-          sudo /tmp/pw-venv/bin/playwright install --with-deps chromium
+          /tmp/pw-venv/bin/playwright install chromium
+          sudo /tmp/pw-venv/bin/playwright install-deps chromium
           /tmp/pw-venv/bin/python - <<'PYEOF'
           from playwright.sync_api import sync_playwright
 
